@@ -23,7 +23,7 @@ type Fallback struct {
 
 type Request struct {
 	RequestID     string                        `json:"request_id"`
-	WorkspaceID   string                        `json:"workspace_id"`
+	TenantID      string                        `json:"tenant_id"`
 	PlanID        string                        `json:"plan_id"`
 	EventID       string                        `json:"event_id"`
 	Channel       string                        `json:"channel"`
@@ -41,7 +41,7 @@ func (r Request) Validate(application notificationsdk.ApplicationRef) error {
 	if err := application.Validate(); err != nil {
 		return err
 	}
-	if strings.TrimSpace(r.RequestID) == "" || strings.TrimSpace(r.PlanID) == "" || strings.TrimSpace(r.EventID) == "" || strings.TrimSpace(r.WorkspaceID) != application.WorkspaceID || strings.TrimSpace(r.Channel) == "" || strings.TrimSpace(r.ConnectorKey) == "" || strings.TrimSpace(r.Operation) == "" || strings.TrimSpace(r.DedupeKey) == "" || strings.TrimSpace(r.CreatedAt) == "" {
+	if strings.TrimSpace(r.RequestID) == "" || strings.TrimSpace(r.PlanID) == "" || strings.TrimSpace(r.EventID) == "" || strings.TrimSpace(r.TenantID) != application.TenantID || strings.TrimSpace(r.Channel) == "" || strings.TrimSpace(r.ConnectorKey) == "" || strings.TrimSpace(r.Operation) == "" || strings.TrimSpace(r.DedupeKey) == "" || strings.TrimSpace(r.CreatedAt) == "" {
 		return fmt.Errorf("notification Delivery Gateway request identity and scope are required")
 	}
 	return nil

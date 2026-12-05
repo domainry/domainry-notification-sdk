@@ -16,7 +16,7 @@ runtime, Identity implementation, Runtime model, or Connector provider.
 - User use cases carry the original Identity access token. The selected
   Notification implementation verifies it through its Identity SDK Binding.
 - Publication authority comes from the application-scoped Binding and every
-intent carries an explicit workspace and deterministic source identity.
+intent carries an explicit tenant and deterministic source identity.
 
 ## Package layout
 

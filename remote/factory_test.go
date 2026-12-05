@@ -26,7 +26,7 @@ type recordingServiceTokenSource struct {
 func (source *recordingServiceTokenSource) Token(_ context.Context, application identitysdk.ApplicationRef, grant identitysdk.ApplicationServiceGrant) (remote.ServiceToken, error) {
 	source.calls++
 	source.grants = append(source.grants, grant)
-	if application.WorkspaceID != "workspace" || application.ApplicationKey != "runtime" {
+	if application.TenantID != "tenant" || application.ApplicationKey != "runtime" {
 		return remote.ServiceToken{}, &notificationsdk.Error{Code: "test.application_scope_mismatch"}
 	}
 	return remote.ServiceToken{AccessToken: "short-lived-service-token", ExpiresAt: time.Now().Add(time.Minute)}, nil
@@ -37,7 +37,7 @@ func TestFactoryDiscoversSaaSAndBindsExactApplicationHeaders(t *testing.T) {
 	server := httptest.NewServer(remoteTestHandler(t, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/notification/v1/descriptor":
-			if request.Header.Get("X-Domainry-Service-Credential") != "service-secret" || request.Header.Get("X-Domainry-Tenant-ID") != "" || request.Header.Get("X-Domainry-Workspace-ID") != "workspace" || request.Header.Get("X-Domainry-Application-Key") != "runtime" {
+			if request.Header.Get("X-Domainry-Service-Credential") != "service-secret" || request.Header.Get("X-Domainry-Tenant-ID") != "tenant" || request.Header.Get("X-Domainry-Workspace-ID") != "" || request.Header.Get("X-Domainry-Application-Key") != "runtime" {
 				t.Errorf("discovery scope headers are incomplete: %#v", request.Header)
 			}
 			_ = json.NewEncoder(response).Encode(notificationsdk.Descriptor{ProtocolVersion: notificationsdk.CurrentProtocolVersion, Mode: notificationsdk.DeploymentModeSaaS, Audience: "runtime"})
@@ -52,11 +52,11 @@ func TestFactoryDiscoversSaaSAndBindsExactApplicationHeaders(t *testing.T) {
 	})))
 	defer server.Close()
 	factory := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service-secret", HTTPClient: server.Client()})
-	binding, err := factory.Open(t.Context(), notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"})
+	binding, err := factory.Open(t.Context(), notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	intent := contract.NotificationIntent{WorkspaceID: "workspace", SourceEventID: "source", EventType: "report.completed", RecipientUserIDs: []string{"user"}, OccurredAt: "2026-08-28T00:00:00.000000000Z", SubjectType: "report", SubjectID: "report", SubjectVersion: "one"}
+	intent := contract.NotificationIntent{TenantID: "tenant", SourceEventID: "source", EventType: "report.completed", RecipientUserIDs: []string{"user"}, OccurredAt: "2026-08-28T00:00:00.000000000Z", SubjectType: "report", SubjectID: "report", SubjectVersion: "one"}
 	event, created, err := binding.Publisher().PublishIntent(t.Context(), intent)
 	if err != nil || !created || event.EventID != "notevt_00000000000000000000000000000001" {
 		t.Fatalf("publish result: event=%#v created=%t err=%v", event, created, err)
@@ -79,11 +79,11 @@ func TestFactoryExchangesAndCachesIdentityServiceToken(t *testing.T) {
 		}
 	})))
 	t.Cleanup(server.Close)
-	binding, err := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceTokens: source, HTTPClient: server.Client()}).Open(t.Context(), notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"})
+	binding, err := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceTokens: source, HTTPClient: server.Client()}).Open(t.Context(), notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	intent := contract.NotificationIntent{WorkspaceID: "workspace", SourceEventID: "source", EventType: "report.completed", RecipientUserIDs: []string{"user"}, OccurredAt: "2026-08-28T00:00:00.000000000Z", SubjectType: "report", SubjectID: "report", SubjectVersion: "one"}
+	intent := contract.NotificationIntent{TenantID: "tenant", SourceEventID: "source", EventType: "report.completed", RecipientUserIDs: []string{"user"}, OccurredAt: "2026-08-28T00:00:00.000000000Z", SubjectType: "report", SubjectID: "report", SubjectVersion: "one"}
 	if _, _, err := binding.Publisher().PublishIntent(t.Context(), intent); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestRemoteSystemTemplatesUseOnlyServiceAuthority(t *testing.T) {
 		case "/notification/v1/system/retention:process-batch":
 			_ = json.NewEncoder(response).Encode(contract.NotificationRetentionBatchResult{Scanned: 2, Purged: 1, Done: true})
 		case "/notification/v1/system/alerts:get-group":
-			_ = json.NewEncoder(response).Encode(map[string]any{"group": contract.NotificationAlertGroup{WorkspaceID: "workspace", RecipientUserID: "user", GroupKey: "group", State: "firing"}, "found": true})
+			_ = json.NewEncoder(response).Encode(map[string]any{"group": contract.NotificationAlertGroup{TenantID: "tenant", RecipientUserID: "user", GroupKey: "group", State: "firing"}, "found": true})
 		case "/notification/v1/system/migration:export":
 			_ = json.NewEncoder(response).Encode(contract.NotificationPortableExport{Bundle: portableBundle(), Inventory: contract.NotificationPortableInventory{Rows: 1, Fingerprint: "fingerprint"}})
 		case "/notification/v1/system/migration:import":
@@ -123,7 +123,7 @@ func TestRemoteSystemTemplatesUseOnlyServiceAuthority(t *testing.T) {
 		}
 	})))
 	defer server.Close()
-	binding, err := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service-secret", HTTPClient: server.Client()}).Open(t.Context(), notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"})
+	binding, err := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service-secret", HTTPClient: server.Client()}).Open(t.Context(), notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,13 +144,13 @@ func TestRemoteSystemTemplatesUseOnlyServiceAuthority(t *testing.T) {
 	}
 	for _, call := range []func() (json.RawMessage, error){
 		func() (json.RawMessage, error) {
-			return subjects.SystemSubjects().PreviewSubject(t.Context(), "workspace", "user")
+			return subjects.SystemSubjects().PreviewSubject(t.Context(), "tenant", "user")
 		},
 		func() (json.RawMessage, error) {
-			return subjects.SystemSubjects().ExportSubject(t.Context(), "workspace", "user")
+			return subjects.SystemSubjects().ExportSubject(t.Context(), "tenant", "user")
 		},
 		func() (json.RawMessage, error) {
-			return subjects.SystemSubjects().EraseSubject(t.Context(), "workspace", "user", json.RawMessage(`[]`))
+			return subjects.SystemSubjects().EraseSubject(t.Context(), "tenant", "user", json.RawMessage(`[]`))
 		},
 	} {
 		value, callErr := call()
@@ -164,11 +164,11 @@ func TestRemoteSystemTemplatesUseOnlyServiceAuthority(t *testing.T) {
 	}
 	policy := contract.NotificationRetentionPolicy{Key: contract.NotificationRetentionHistoryPolicy, Version: "1", DefaultRetentionSeconds: 3600}
 	now := time.Date(2026, 8, 29, 1, 0, 0, 0, time.UTC)
-	preview, err := retentionBinding.SystemRetention().Preview(t.Context(), contract.NotificationRetentionPreviewRequest{WorkspaceID: "workspace", Policy: policy, Now: now})
+	preview, err := retentionBinding.SystemRetention().Preview(t.Context(), contract.NotificationRetentionPreviewRequest{TenantID: "tenant", Policy: policy, Now: now})
 	if err != nil || preview.Rows != 3 {
 		t.Fatalf("retention preview=%+v err=%v", preview, err)
 	}
-	batch, err := retentionBinding.SystemRetention().ProcessBatch(t.Context(), contract.NotificationRetentionBatchRequest{JobID: "job", WorkspaceID: "workspace", Operation: "purge", Policy: policy, Now: now, Limit: 10})
+	batch, err := retentionBinding.SystemRetention().ProcessBatch(t.Context(), contract.NotificationRetentionBatchRequest{JobID: "job", TenantID: "tenant", Operation: "purge", Policy: policy, Now: now, Limit: 10})
 	if err != nil || batch.Purged != 1 || !batch.Done {
 		t.Fatalf("retention batch=%+v err=%v", batch, err)
 	}
@@ -176,7 +176,7 @@ func TestRemoteSystemTemplatesUseOnlyServiceAuthority(t *testing.T) {
 	if !ok || alertBinding.SystemAlerts() == nil {
 		t.Fatal("Remote Binding did not expose system alert groups")
 	}
-	group, found, err := alertBinding.SystemAlerts().GetAlertGroup(t.Context(), "workspace", "user", "group")
+	group, found, err := alertBinding.SystemAlerts().GetAlertGroup(t.Context(), "tenant", "user", "group")
 	if err != nil || !found || group.State != "firing" {
 		t.Fatalf("alert group=%+v found=%t err=%v", group, found, err)
 	}
@@ -218,7 +218,7 @@ func portableBundle() contract.NotificationPortableBundle {
 	return contract.NotificationPortableBundle{
 		FormatVersion: contract.NotificationPortableFormatV1,
 		MigrationID:   "migration",
-		Source:        contract.NotificationPortableScope{WorkspaceID: "workspace", ApplicationKey: "runtime"},
+		Source:        contract.NotificationPortableScope{TenantID: "tenant", ApplicationKey: "runtime"},
 		Tables:        []contract.NotificationPortableTable{{Name: "notification_events", Columns: []string{"id"}, Rows: [][]json.RawMessage{{json.RawMessage(`"event"`)}}}},
 		Fingerprint:   "fingerprint",
 	}
@@ -248,11 +248,11 @@ func TestRemoteRetriesStablePublicationButDoesNotReplayOrdinaryMutation(t *testi
 	})))
 	defer server.Close()
 	factory := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service", HTTPClient: server.Client(), Retry: remote.RetryPolicy{MaxAttempts: 2, InitialBackoff: time.Millisecond, MaxBackoff: time.Millisecond}})
-	binding, err := factory.Open(t.Context(), notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"})
+	binding, err := factory.Open(t.Context(), notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	intent := contract.NotificationIntent{WorkspaceID: "workspace", SourceEventID: "source", EventType: "report.completed", RecipientUserIDs: []string{"user"}, OccurredAt: "2026-08-28T00:00:00.000000000Z", SubjectType: "report", SubjectID: "report", SubjectVersion: "one"}
+	intent := contract.NotificationIntent{TenantID: "tenant", SourceEventID: "source", EventType: "report.completed", RecipientUserIDs: []string{"user"}, OccurredAt: "2026-08-28T00:00:00.000000000Z", SubjectType: "report", SubjectID: "report", SubjectVersion: "one"}
 	if _, _, err := binding.Publisher().PublishIntent(t.Context(), intent); err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestRemotePropagatesTraceHeadersWithoutAllowingCredentialOverride(t *testin
 	traceID, _ := trace.TraceIDFromHex("4bf92f3577b34da6a3ce929d0e0e4736")
 	spanID, _ := trace.SpanIDFromHex("00f067aa0ba902b7")
 	ctx := trace.ContextWithSpanContext(t.Context(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled}))
-	if _, err := factory.Open(ctx, notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"}); err != nil {
+	if _, err := factory.Open(ctx, notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -297,7 +297,7 @@ func TestFactoryRejectsModuleDescriptorAndAudienceMismatch(t *testing.T) {
 		descriptor := descriptor
 		server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) { _ = json.NewEncoder(response).Encode(descriptor) }))
 		factory := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service-secret", HTTPClient: server.Client()})
-		if _, err := factory.Open(t.Context(), notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"}); err == nil {
+		if _, err := factory.Open(t.Context(), notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"}); err == nil {
 			t.Fatalf("accepted invalid descriptor %#v", descriptor)
 		}
 		server.Close()
@@ -317,7 +317,7 @@ func TestUserUseCaseRequiresAndForwardsIdentityBearerToken(t *testing.T) {
 		_ = json.NewEncoder(response).Encode(contract.NotificationInboxPage{})
 	})))
 	defer server.Close()
-	binding, err := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service-secret", HTTPClient: server.Client()}).Open(t.Context(), notificationsdk.ApplicationRef{WorkspaceID: "workspace", ApplicationKey: "runtime"})
+	binding, err := remote.NewFactory(remote.Config{BaseURL: server.URL, ServiceCredential: "service-secret", HTTPClient: server.Client()}).Open(t.Context(), notificationsdk.ApplicationRef{TenantID: "tenant", ApplicationKey: "runtime"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -79,12 +79,12 @@ func (*Error) ErrorParams() map[string]string { return nil }
 // ApplicationRef binds one Factory instance to an exact scope. No field may
 // be inferred from another field.
 type ApplicationRef struct {
-	WorkspaceID    string `json:"workspace_id"`
+	TenantID       string `json:"tenant_id"`
 	ApplicationKey string `json:"application_key"`
 }
 
 func (r ApplicationRef) Validate() error {
-	if strings.TrimSpace(r.WorkspaceID) == "" || strings.TrimSpace(r.ApplicationKey) == "" {
+	if strings.TrimSpace(r.TenantID) == "" || strings.TrimSpace(r.ApplicationKey) == "" {
 		return &Error{Class: ErrorClassBadRequest, Code: "notification.application_scope_invalid"}
 	}
 	return nil
@@ -193,9 +193,9 @@ type SystemMigrationBinding interface {
 }
 
 type WorkLocator struct {
-	Kind        string `json:"kind"`
-	WorkspaceID string `json:"workspace_id,omitempty"`
-	TaskID      string `json:"task_id"`
+	Kind     string `json:"kind"`
+	TenantID string `json:"tenant_id,omitempty"`
+	TaskID   string `json:"task_id"`
 }
 
 // LocalWorkers is available only from an embedded Module Binding. SaaS owns

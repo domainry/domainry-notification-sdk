@@ -23,7 +23,7 @@ type TransactionalPublisher interface {
 }
 
 type EventIdentity struct {
-	WorkspaceID   string
+	TenantID      string
 	Source        string
 	SourceEventID string
 }

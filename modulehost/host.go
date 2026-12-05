@@ -51,16 +51,16 @@ type Dialect interface {
 	Insert(string, []string) string
 }
 
-type WorkspaceScope interface {
+type TenantScope interface {
 	Context(context.Context, string) context.Context
 }
 type QueueScopeIndex interface {
 	Register(context.Context, Executor, string, string, string) error
-	Workspaces(context.Context, Queryer, string, int) ([]string, error)
+	Tenants(context.Context, Queryer, string, int) ([]string, error)
 }
 
 type Clock interface{ Now() time.Time }
-type WorkLocator struct{ Kind, WorkspaceID, TaskID string }
+type WorkLocator struct{ Kind, TenantID, TaskID string }
 type WorkNotifier interface {
 	Notify(context.Context, WorkLocator)
 }
@@ -77,10 +77,10 @@ type AudienceResolver interface {
 }
 
 type DeliveryRequest struct {
-	WorkspaceID, PlanID, EventID, Channel, ConnectorKey, ConnectionKey, Operation, DedupeKey string
-	DeliverAfter, CreatedAt                                                                  string
-	Rendered                                                                                 contract.RenderedNotification
-	Fallbacks                                                                                []DeliveryFallback
+	TenantID, PlanID, EventID, Channel, ConnectorKey, ConnectionKey, Operation, DedupeKey string
+	DeliverAfter, CreatedAt                                                               string
+	Rendered                                                                              contract.RenderedNotification
+	Fallbacks                                                                             []DeliveryFallback
 }
 type DeliveryFallback struct {
 	ConnectorKey, ConnectionKey, Operation string
@@ -114,7 +114,7 @@ type Host interface {
 	Database() Database
 	Dialect() Dialect
 	Migrations() MigrationRegistrar
-	WorkspaceScope() WorkspaceScope
+	TenantScope() TenantScope
 	QueueScopes() QueueScopeIndex
 	Identity() identitysdk.Binding
 	Clock() Clock

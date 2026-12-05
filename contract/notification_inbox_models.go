@@ -72,13 +72,13 @@ type NotificationInboxSnapshot struct {
 }
 
 // NotificationEvent is the durable intent emitted by a source owner. The
-// source identity is unique inside a workspace and makes publication safe to
+// source identity is unique inside a tenant and makes publication safe to
 // retry. Recipients are explicit user identities or the result of a trusted
 // resolver before the event crosses into this owner.
 type NotificationEvent struct {
 	ID                   int64                                `json:"id"`
 	EventID              string                               `json:"event_id"`
-	WorkspaceID          string                               `json:"workspace_id"`
+	TenantID             string                               `json:"tenant_id"`
 	Source               string                               `json:"source"`
 	SourceEventID        string                               `json:"source_event_id"`
 	EventType            string                               `json:"event_type"`
@@ -118,7 +118,7 @@ type NotificationEvent struct {
 // It deliberately stores only stable catalog/error identifiers and never the
 // event payload, rendered copy, recipients, trace data, or provider response.
 type NotificationEventFailure struct {
-	WorkspaceID   string `json:"workspace_id"`
+	TenantID      string `json:"tenant_id"`
 	EventID       string `json:"event_id"`
 	EventType     string `json:"event_type"`
 	Source        string `json:"source"`
@@ -138,7 +138,7 @@ type NotificationEventFailure struct {
 // acknowledgements and module-owned recovery transitions are governed by this
 // record.
 type NotificationAlertGroup struct {
-	WorkspaceID     string `json:"workspace_id"`
+	TenantID        string `json:"tenant_id"`
 	RecipientUserID string `json:"recipient_user_id"`
 	GroupKey        string `json:"group_key"`
 	State           string `json:"state"`
@@ -158,7 +158,7 @@ type NotificationAlertGroup struct {
 type NotificationChannelPlan struct {
 	ID                       int64          `json:"id"`
 	DeliveryID               string         `json:"delivery_id"`
-	WorkspaceID              string         `json:"workspace_id"`
+	TenantID                 string         `json:"tenant_id"`
 	EventID                  string         `json:"event_id"`
 	Channel                  string         `json:"channel"`
 	TemplateKey              string         `json:"template_key"`
@@ -192,7 +192,7 @@ type NotificationChannelPlan struct {
 type NotificationInboxItem struct {
 	ID                  int64                        `json:"id"`
 	ItemID              string                       `json:"item_id"`
-	WorkspaceID         string                       `json:"workspace_id"`
+	TenantID            string                       `json:"tenant_id"`
 	RecipientUserID     string                       `json:"recipient_user_id"`
 	EventID             string                       `json:"event_id"`
 	EventType           string                       `json:"event_type"`
@@ -243,7 +243,7 @@ type NotificationInboxQuery struct {
 type NotificationInboxDelegation struct {
 	ID             int64  `json:"id"`
 	DelegationID   string `json:"delegation_id"`
-	WorkspaceID    string `json:"workspace_id"`
+	TenantID       string `json:"tenant_id"`
 	OwnerUserID    string `json:"owner_user_id"`
 	DelegateUserID string `json:"delegate_user_id"`
 	StartsAt       string `json:"starts_at,omitempty"`

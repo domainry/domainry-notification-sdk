@@ -8,9 +8,9 @@ import (
 const RetentionArchiveOwnerNotification = "notification"
 
 type RetentionArchiveJob struct {
-	JobID       string
-	WorkspaceID string
-	ArchivedAt  time.Time
+	JobID      string
+	TenantID   string
+	ArchivedAt time.Time
 }
 
 type RetentionArchivePolicy struct {

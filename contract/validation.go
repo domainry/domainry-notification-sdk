@@ -6,7 +6,7 @@ import (
 )
 
 var (
-	ErrIntentScopeRequired      = errors.New("notification intent workspace is required")
+	ErrIntentScopeRequired      = errors.New("notification intent tenant is required")
 	ErrIntentIdentityRequired   = errors.New("notification intent identity is incomplete")
 	ErrIntentSubjectRequired    = errors.New("notification intent subject is incomplete")
 	ErrIntentAudienceRequired   = errors.New("notification intent audience is empty")
@@ -19,7 +19,7 @@ var (
 const MaximumExplicitRecipients = 500
 
 func (value NotificationIntent) Validate() error {
-	if strings.TrimSpace(value.WorkspaceID) == "" {
+	if strings.TrimSpace(value.TenantID) == "" {
 		return ErrIntentScopeRequired
 	}
 	if strings.TrimSpace(value.SourceEventID) == "" || strings.TrimSpace(value.EventType) == "" || strings.TrimSpace(value.OccurredAt) == "" {

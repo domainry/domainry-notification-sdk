@@ -62,24 +62,24 @@ func (s systemTemplates) ListPublished(ctx context.Context) ([]contract.Notifica
 }
 
 type systemSubjectRequest struct {
-	WorkspaceID string          `json:"workspace_id"`
-	SubjectID   string          `json:"subject_id"`
-	LegalHolds  json.RawMessage `json:"legal_holds,omitempty"`
+	TenantID   string          `json:"tenant_id"`
+	SubjectID  string          `json:"subject_id"`
+	LegalHolds json.RawMessage `json:"legal_holds,omitempty"`
 }
 
-func (s systemSubjects) call(ctx context.Context, path, workspaceID, subjectID string, holds json.RawMessage) (json.RawMessage, error) {
+func (s systemSubjects) call(ctx context.Context, path, tenantID, subjectID string, holds json.RawMessage) (json.RawMessage, error) {
 	var out json.RawMessage
-	err := s.binding.call(ctx, http.MethodPost, path, notificationsdk.UserAuthority{}, systemSubjectRequest{WorkspaceID: workspaceID, SubjectID: subjectID, LegalHolds: holds}, &out)
+	err := s.binding.call(ctx, http.MethodPost, path, notificationsdk.UserAuthority{}, systemSubjectRequest{TenantID: tenantID, SubjectID: subjectID, LegalHolds: holds}, &out)
 	return out, err
 }
-func (s systemSubjects) PreviewSubject(ctx context.Context, workspaceID, subjectID string) (json.RawMessage, error) {
-	return s.call(ctx, "/notification/v1/system/subjects:preview", workspaceID, subjectID, nil)
+func (s systemSubjects) PreviewSubject(ctx context.Context, tenantID, subjectID string) (json.RawMessage, error) {
+	return s.call(ctx, "/notification/v1/system/subjects:preview", tenantID, subjectID, nil)
 }
-func (s systemSubjects) ExportSubject(ctx context.Context, workspaceID, subjectID string) (json.RawMessage, error) {
-	return s.call(ctx, "/notification/v1/system/subjects:export", workspaceID, subjectID, nil)
+func (s systemSubjects) ExportSubject(ctx context.Context, tenantID, subjectID string) (json.RawMessage, error) {
+	return s.call(ctx, "/notification/v1/system/subjects:export", tenantID, subjectID, nil)
 }
-func (s systemSubjects) EraseSubject(ctx context.Context, workspaceID, subjectID string, holds json.RawMessage) (json.RawMessage, error) {
-	return s.call(ctx, "/notification/v1/system/subjects:erase", workspaceID, subjectID, holds)
+func (s systemSubjects) EraseSubject(ctx context.Context, tenantID, subjectID string, holds json.RawMessage) (json.RawMessage, error) {
+	return s.call(ctx, "/notification/v1/system/subjects:erase", tenantID, subjectID, holds)
 }
 
 func (s systemRetention) Preview(ctx context.Context, request contract.NotificationRetentionPreviewRequest) (contract.NotificationRetentionPreview, error) {
@@ -101,7 +101,7 @@ func (s systemRetention) ProcessBatch(ctx context.Context, request contract.Noti
 }
 
 type systemAlertGroupRequest struct {
-	WorkspaceID     string `json:"workspace_id"`
+	TenantID        string `json:"tenant_id"`
 	RecipientUserID string `json:"recipient_user_id"`
 	GroupKey        string `json:"group_key"`
 }
@@ -111,10 +111,10 @@ type systemAlertGroupResponse struct {
 	Found bool                            `json:"found"`
 }
 
-func (s systemAlerts) GetAlertGroup(ctx context.Context, workspaceID, recipientUserID, groupKey string) (contract.NotificationAlertGroup, bool, error) {
+func (s systemAlerts) GetAlertGroup(ctx context.Context, tenantID, recipientUserID, groupKey string) (contract.NotificationAlertGroup, bool, error) {
 	var out systemAlertGroupResponse
 	err := s.binding.call(ctx, http.MethodPost, "/notification/v1/system/alerts:get-group", notificationsdk.UserAuthority{}, systemAlertGroupRequest{
-		WorkspaceID: workspaceID, RecipientUserID: recipientUserID, GroupKey: groupKey,
+		TenantID: tenantID, RecipientUserID: recipientUserID, GroupKey: groupKey,
 	}, &out)
 	return out.Group, out.Found, err
 }

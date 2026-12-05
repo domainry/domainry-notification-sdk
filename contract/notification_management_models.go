@@ -79,7 +79,7 @@ type NotificationDeliveryReservation struct {
 }
 
 type NotificationDeliveryEvaluationRequest struct {
-	WorkspaceID string
+	TenantID    string
 	TemplateKey string
 	Channel     string
 	Recipients  []string

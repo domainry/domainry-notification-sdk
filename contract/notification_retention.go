@@ -31,9 +31,9 @@ func (p NotificationRetentionPolicy) Validate() error {
 }
 
 type NotificationRetentionPreviewRequest struct {
-	WorkspaceID string                      `json:"workspace_id"`
-	Policy      NotificationRetentionPolicy `json:"policy"`
-	Now         time.Time                   `json:"now"`
+	TenantID string                      `json:"tenant_id"`
+	Policy   NotificationRetentionPolicy `json:"policy"`
+	Now      time.Time                   `json:"now"`
 }
 
 type NotificationRetentionPreview struct {
@@ -51,15 +51,15 @@ type NotificationRetentionHold struct {
 }
 
 type NotificationRetentionBatchRequest struct {
-	JobID       string                      `json:"job_id"`
-	WorkspaceID string                      `json:"workspace_id"`
-	Operation   string                      `json:"operation"`
-	DryRun      bool                        `json:"dry_run"`
-	Checkpoint  string                      `json:"checkpoint,omitempty"`
-	Now         time.Time                   `json:"now"`
-	Policy      NotificationRetentionPolicy `json:"policy"`
-	Holds       []NotificationRetentionHold `json:"holds,omitempty"`
-	Limit       int                         `json:"limit"`
+	JobID      string                      `json:"job_id"`
+	TenantID   string                      `json:"tenant_id"`
+	Operation  string                      `json:"operation"`
+	DryRun     bool                        `json:"dry_run"`
+	Checkpoint string                      `json:"checkpoint,omitempty"`
+	Now        time.Time                   `json:"now"`
+	Policy     NotificationRetentionPolicy `json:"policy"`
+	Holds      []NotificationRetentionHold `json:"holds,omitempty"`
+	Limit      int                         `json:"limit"`
 }
 
 type NotificationRetentionBatchResult struct {
@@ -74,14 +74,14 @@ type NotificationRetentionBatchResult struct {
 }
 
 func (r NotificationRetentionPreviewRequest) Validate() error {
-	if strings.TrimSpace(r.WorkspaceID) == "" || r.Now.IsZero() {
+	if strings.TrimSpace(r.TenantID) == "" || r.Now.IsZero() {
 		return fmt.Errorf("notification retention preview scope is invalid")
 	}
 	return r.Policy.Validate()
 }
 
 func (r NotificationRetentionBatchRequest) Validate() error {
-	if strings.TrimSpace(r.JobID) == "" || strings.TrimSpace(r.WorkspaceID) == "" || (r.Operation != "archive" && r.Operation != "purge") || r.Now.IsZero() || r.Limit <= 0 || r.Limit > 1000 {
+	if strings.TrimSpace(r.JobID) == "" || strings.TrimSpace(r.TenantID) == "" || (r.Operation != "archive" && r.Operation != "purge") || r.Now.IsZero() || r.Limit <= 0 || r.Limit > 1000 {
 		return fmt.Errorf("notification retention batch is invalid")
 	}
 	return r.Policy.Validate()
